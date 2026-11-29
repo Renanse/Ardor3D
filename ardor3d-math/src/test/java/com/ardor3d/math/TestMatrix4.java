@@ -961,4 +961,14 @@ public class TestMatrix4 {
     final Matrix4 actual = new Matrix4(src).applyRotationZ(0.7);
     assertEquals(expected, actual);
   }
+
+  @Test
+  public void testTranslationPreOnAMatrixThatMoves() {
+    // T*M when M already has a translation of its own.
+    final Matrix4 src = new Matrix4().applyRotationX(0.3);
+    src.setColumn(3, new Vector4(10, 20, 30, 1));
+    final Matrix4 trans = new Matrix4();
+    trans.setColumn(3, new Vector4(1, 2, 3, 1));
+    assertEquals(trans.multiply(src, null), new Matrix4(src).applyTranslationPre(1, 2, 3));
+  }
 }
