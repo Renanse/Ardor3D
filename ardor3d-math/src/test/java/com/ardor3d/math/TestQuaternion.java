@@ -574,4 +574,13 @@ public class TestQuaternion {
     assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
     assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
   }
+
+  @Test
+  public void testSlerpKeepsConstantSpeed() {
+    // A quarter of the way between turns 51 degrees apart is a turn of 12.75 degrees.
+    final Quaternion end = new Quaternion().fromAngleAxis(51 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    final Quaternion expected = new Quaternion().fromAngleAxis(12.75 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertEquals(expected, Quaternion.slerp(Quaternion.IDENTITY, end, 0.25, null));
+    assertEquals(expected, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.25));
+  }
 }

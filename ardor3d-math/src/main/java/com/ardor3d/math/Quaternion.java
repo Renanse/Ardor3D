@@ -36,6 +36,14 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
    */
   public static final double ALLOWED_DEVIANCE = 0.00000001;
 
+  /**
+   * How near a dot of one slerp blends linearly instead (renormalized): 1 - dot at or under this. At 1e-6 the angle's
+   * sine still keeps all but three of a double's digits, and the linear blend is at most about 1e-10 radians off the
+   * arc. Before this was 0.1, which blended linearly between turns up to about 51.7 degrees apart, up to 0.17 degrees
+   * off constant speed.
+   */
+  public static final double SLERP_LINEAR_GAP = 1e-6;
+
   @Serial
   private static final long serialVersionUID = 1L;
 
@@ -1167,7 +1175,7 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
-    if (1 - dotP > 0.1) {// Get the angle between the 2 quaternions,
+    if (1 - dotP > Quaternion.SLERP_LINEAR_GAP) {// Get the angle between the 2 quaternions,
       linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(dotP);
@@ -1235,7 +1243,7 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
-    if (1 - result > 0.1) {// Get the angle between the 2 quaternions,
+    if (1 - result > Quaternion.SLERP_LINEAR_GAP) {// Get the angle between the 2 quaternions,
       linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(result);
