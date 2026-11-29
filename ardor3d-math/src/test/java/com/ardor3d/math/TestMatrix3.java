@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -820,5 +820,17 @@ public class TestMatrix3 {
     direction.set(-1, 2, -1).normalizeLocal();
     mat3.lookAt(direction, Vector3.UNIT_Y);
     assertEquals(direction, mat3.applyPost(Vector3.UNIT_Z, new Vector3()));
+  }
+
+  @Test
+  public void testInvertByShapeNotSize() {
+    // A matrix that shrinks by a millionth (determinant 1e-18) is small, not flat: it inverts.
+    final Matrix3 tiny = new Matrix3().applyRotationX(0.3).multiplyLocal(1e-6);
+    assertEquals(Matrix3.IDENTITY, tiny.multiply(tiny.invert(null), null));
+    // A large matrix whose third row lies almost in the first two's plane is flat: it is refused.
+    try {
+      new Matrix3(1e10, 0, 0, 0, 1e10, 0, 1e10, 1e10, 1e-7).invert(null);
+      fail("a nearly flat matrix should not invert");
+    } catch (final ArithmeticException e) {}
   }
 }
