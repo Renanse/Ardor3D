@@ -1046,8 +1046,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     if (store == null) {
       store = new Vector3();
     }
+    final double norm = magnitudeSquared();
     if (vec.equals(Vector3.ZERO)) {
       store.set(0, 0, 0);
+    } else if (norm == 0.0) {
+      // the zero quaternion's rotation matrix is the identity: it turns nothing
+      store.set(vec);
     } else {
       final double x = getW() * getW() * vec.getX() + 2 * getY() * getW() * vec.getZ()
           - 2 * getZ() * getW() * vec.getY() + getX() * getX() * vec.getX() + 2 * getY() * getX() * vec.getY()
@@ -1059,6 +1063,11 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
           + getZ() * getZ() * vec.getZ() - 2 * getW() * getY() * vec.getX() - getY() * getY() * vec.getZ()
           + 2 * getW() * getX() * vec.getY() - getX() * getX() * vec.getZ() + getW() * getW() * vec.getZ();
       store.set(x, y, z);
+      // q v q* scales by the squared magnitude; divide it out, as toRotationMatrix does, unless already unit
+      // (the tolerance invert() uses).
+      if (Math.abs(1.0 - norm) > MathUtils.EPSILON) {
+        store.multiplyLocal(1.0 / norm);
+      }
     }
     return store;
   }

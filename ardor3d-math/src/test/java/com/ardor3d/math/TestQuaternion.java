@@ -583,4 +583,16 @@ public class TestQuaternion {
     assertEquals(expected, Quaternion.slerp(Quaternion.IDENTITY, end, 0.25, null));
     assertEquals(expected, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.25));
   }
+
+  @Test
+  public void testApplyDoesNotScale() {
+    // A quaternion that is not unit length turns a vector as its rotation matrix does, without sizing it.
+    final Quaternion quat = new Quaternion().fromAngleAxis(70 * MathUtils.DEG_TO_RAD, new Vector3(0, 1, 1)).multiply(3,
+        null);
+    final Vector3 vec = new Vector3(1, 2, 3);
+    assertTrue(quat.apply(vec, null).distance(quat.toRotationMatrix((Matrix3) null).applyPost(vec, null)) < 1e-12);
+    // the zero quaternion's matrix is the identity, so it turns nothing
+    final Quaternion zero = new Quaternion(0, 0, 0, 0);
+    assertEquals(vec, zero.apply(vec, null));
+  }
 }
