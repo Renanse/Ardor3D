@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -878,8 +878,8 @@ public class Matrix4 implements Cloneable, Savable, Externalizable, ReadOnlyMatr
     _m20 = m20 * cosAngle + m21 * sinAngle;
     _m21 = m21 * cosAngle - m20 * sinAngle;
 
-    _m20 = m30 * cosAngle + m31 * sinAngle;
-    _m21 = m31 * cosAngle - m30 * sinAngle;
+    _m30 = m30 * cosAngle + m31 * sinAngle;
+    _m31 = m31 * cosAngle - m30 * sinAngle;
 
     return this;
   }

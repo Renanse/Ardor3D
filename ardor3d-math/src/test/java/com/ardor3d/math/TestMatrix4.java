@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -950,5 +950,15 @@ public class TestMatrix4 {
 
     vec3.set(1, 1, 1);
     assertTrue(Math.abs(new Vector3(1, -1, 1).distance(mat4.applyPostVector(vec3, null))) <= MathUtils.EPSILON);
+  }
+
+  @Test
+  public void testApplyRotationZTurnsEveryRow() {
+    // A matrix whose rows 2 and 3 are not the identity's, so a row written into the wrong place shows.
+    final Matrix4 src = new Matrix4().applyRotationY(0.4);
+    src.setRow(3, new Vector4(0.25, 0.5, 0, 1));
+    final Matrix4 expected = new Matrix4(src).applyRotation(0.7, 0, 0, 1);
+    final Matrix4 actual = new Matrix4(src).applyRotationZ(0.7);
+    assertEquals(expected, actual);
   }
 }
