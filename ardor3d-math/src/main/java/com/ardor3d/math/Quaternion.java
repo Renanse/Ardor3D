@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -1163,10 +1163,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     // Set the first and second scale for the interpolation
     double scale0 = 1 - changeAmnt;
     double scale1 = changeAmnt;
+    boolean linear = true;
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
     if (1 - dotP > 0.1) {// Get the angle between the 2 quaternions,
+      linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(dotP);
       final double invSinTheta = 1f / Math.sin(theta);
@@ -1184,8 +1186,9 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     final double z = scale0 * startQuat.getZ() + scale1 * result.getZ();
     final double w = scale0 * startQuat.getW() + scale1 * result.getW();
 
-    // Return the interpolated quaternion
-    return result.set(x, y, z, w);
+    // Return the interpolated quaternion. A linear blend is not unit length, so it is renormalized.
+    result.set(x, y, z, w);
+    return linear ? result.normalizeLocal() : result;
   }
 
   /**
@@ -1228,10 +1231,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     // Set the first and second scale for the interpolation
     double scale0 = 1 - changeAmnt;
     double scale1 = changeAmnt;
+    boolean linear = true;
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
     if (1 - result > 0.1) {// Get the angle between the 2 quaternions,
+      linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(result);
       final double invSinTheta = 1f / Math.sin(theta);
@@ -1250,8 +1255,8 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     final double w = scale0 * startQuat.getW() + scale1 * workQuat.getW();
     set(x, y, z, w);
 
-    // Return the interpolated quaternion
-    return this;
+    // Return the interpolated quaternion. A linear blend is not unit length, so it is renormalized.
+    return linear ? normalizeLocal() : this;
   }
 
   /**

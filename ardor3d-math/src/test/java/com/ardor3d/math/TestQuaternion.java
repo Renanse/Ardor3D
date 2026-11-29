@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -566,4 +566,12 @@ public class TestQuaternion {
     assertTrue(quat1.hashCode() != quat3.hashCode());
   }
 
+
+  @Test
+  public void testSlerpStaysUnitLength() {
+    // Turns 51 degrees apart: within the range where slerp blends linearly.
+    final Quaternion end = new Quaternion().fromAngleAxis(51 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
+    assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
+  }
 }
