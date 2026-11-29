@@ -181,7 +181,17 @@ public class MathUtils {
    * @return the closest power of two to the given number.
    */
   public static int nearestPowerOfTwo(final int number) {
-    return (int) Math.pow(2, Math.ceil(Math.log(number) / Math.log(2)));
+    // Counted in bits: through logarithms, log(2^29) / log(2) rounds to 29.000000000000004 and gave 2^30.
+    if (number <= 0) {
+      return 0;
+    }
+    if (number == 1) {
+      return 1;
+    }
+    if (number > 1 << 30) {
+      return Integer.MAX_VALUE;
+    }
+    return 1 << 32 - Integer.numberOfLeadingZeros(number - 1);
   }
 
   /**

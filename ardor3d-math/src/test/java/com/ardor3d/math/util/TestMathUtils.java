@@ -37,4 +37,17 @@ public class TestMathUtils {
     assertEquals(0.7, back.getY(), 1e-12);
     assertEquals(0.3, back.getZ(), 1e-12);
   }
+
+  @Test
+  public void testNearestPowerOfTwo() {
+    for (int k = 0; k <= 30; k++) {
+      assertEquals("2^" + k, 1 << k, MathUtils.nearestPowerOfTwo(1 << k));
+    }
+    for (int n = 2; n <= 100000; n++) {
+      final int p = MathUtils.nearestPowerOfTwo(n);
+      assertTrue(n + " gave " + p, p >= n && p < 2 * n && MathUtils.isPowerOfTwo(p));
+    }
+    assertEquals(0, MathUtils.nearestPowerOfTwo(0));
+    assertEquals(Integer.MAX_VALUE, MathUtils.nearestPowerOfTwo((1 << 30) + 1));
+  }
 }
