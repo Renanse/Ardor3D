@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -150,8 +150,8 @@ public class MathUtils {
     final double cartZ = cartCoords.getZ();
 
     final double x = Math.sqrt(cartX * cartX + cartY * cartY + cartZ * cartZ);
-    final double y = Math.asin(cartY / x);
-    final double z = Math.atan(cartZ / cartX) + (cartX < 0.0 ? MathUtils.PI : 0);
+    final double y = Math.atan(cartY / cartX) + (cartX < 0.0 ? MathUtils.PI : 0);
+    final double z = Math.asin(cartZ / x);
 
     Vector3 rVal = store;
     if (rVal == null) {
