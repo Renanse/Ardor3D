@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -767,14 +767,15 @@ public class Transform implements Cloneable, Savable, Externalizable, ReadOnlyTr
     }
 
     if (_rotationMatrix) {
+      // Y = R*S*X + T, so the scale multiplies the rotation's columns, as in applyForward and getGLApplyMatrix.
       result._m00 = _scale.getX() * _matrix._m00;
-      result._m01 = _scale.getX() * _matrix._m01;
-      result._m02 = _scale.getX() * _matrix._m02;
-      result._m10 = _scale.getY() * _matrix._m10;
+      result._m01 = _scale.getY() * _matrix._m01;
+      result._m02 = _scale.getZ() * _matrix._m02;
+      result._m10 = _scale.getX() * _matrix._m10;
       result._m11 = _scale.getY() * _matrix._m11;
-      result._m12 = _scale.getY() * _matrix._m12;
-      result._m20 = _scale.getZ() * _matrix._m20;
-      result._m21 = _scale.getZ() * _matrix._m21;
+      result._m12 = _scale.getZ() * _matrix._m12;
+      result._m20 = _scale.getX() * _matrix._m20;
+      result._m21 = _scale.getY() * _matrix._m21;
       result._m22 = _scale.getZ() * _matrix._m22;
     } else {
       result._m00 = _matrix._m00;
