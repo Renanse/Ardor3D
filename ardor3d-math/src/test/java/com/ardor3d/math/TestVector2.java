@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -368,5 +368,12 @@ public class TestVector2 {
 
     assertTrue(vec1.hashCode() == vec2.hashCode());
     assertTrue(vec1.hashCode() != vec3.hashCode());
+  }
+
+  @Test
+  public void testNormalizeShortVector() {
+    // Only the zero vector has no direction; a short one normalizes to unit length.
+    assertEquals(Vector2.UNIT_Y, new Vector2(0, 1e-8).normalize(null));
+    assertEquals(Vector2.UNIT_Y, new Vector2(0, 1e-8).normalizeLocal());
   }
 }

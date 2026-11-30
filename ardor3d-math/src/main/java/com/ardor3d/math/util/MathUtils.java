@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -150,8 +150,8 @@ public class MathUtils {
     final double cartZ = cartCoords.getZ();
 
     final double x = Math.sqrt(cartX * cartX + cartY * cartY + cartZ * cartZ);
-    final double y = Math.asin(cartY / x);
-    final double z = Math.atan(cartZ / cartX) + (cartX < 0.0 ? MathUtils.PI : 0);
+    final double y = Math.atan(cartY / cartX) + (cartX < 0.0 ? MathUtils.PI : 0);
+    final double z = Math.asin(cartZ / x);
 
     Vector3 rVal = store;
     if (rVal == null) {
@@ -181,7 +181,17 @@ public class MathUtils {
    * @return the closest power of two to the given number.
    */
   public static int nearestPowerOfTwo(final int number) {
-    return (int) Math.pow(2, Math.ceil(Math.log(number) / Math.log(2)));
+    // Counted in bits: through logarithms, log(2^29) / log(2) rounds to 29.000000000000004 and gave 2^30.
+    if (number <= 0) {
+      return 0;
+    }
+    if (number == 1) {
+      return 1;
+    }
+    if (number > 1 << 30) {
+      return Integer.MAX_VALUE;
+    }
+    return 1 << 32 - Integer.numberOfLeadingZeros(number - 1);
   }
 
   /**

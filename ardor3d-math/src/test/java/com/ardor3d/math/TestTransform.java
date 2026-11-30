@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -81,17 +81,17 @@ public class TestTransform {
 
     final Matrix4 mat4 = trans.getHomogeneousMatrix(null);
     assertEquals(new Matrix4( //
-        2 * Math.cos(a), 2 * 0, 2 * Math.sin(a), 5, //
-        3 * 0, 3 * 1, 3 * 0, 10, //
-        4 * -Math.sin(a), 4 * 0, 4 * Math.cos(a), 15, //
+        2 * Math.cos(a), 3 * 0, 4 * Math.sin(a), 5, //
+        2 * 0, 3 * 1, 4 * 0, 10, //
+        2 * -Math.sin(a), 3 * 0, 4 * Math.cos(a), 15, //
         0, 0, 0, 1), mat4);
 
     trans2.fromHomogeneousMatrix(mat4);
     trans2.getHomogeneousMatrix(mat4);
     assertEquals(new Matrix4( //
-        2 * Math.cos(a), 2 * 0, 2 * Math.sin(a), 5, //
-        3 * 0, 3 * 1, 3 * 0, 10, //
-        4 * -Math.sin(a), 4 * 0, 4 * Math.cos(a), 15, //
+        2 * Math.cos(a), 3 * 0, 4 * Math.sin(a), 5, //
+        2 * 0, 3 * 1, 4 * 0, 10, //
+        2 * -Math.sin(a), 3 * 0, 4 * Math.cos(a), 15, //
         0, 0, 0, 1), mat4);
 
     trans.setIdentity();
@@ -423,6 +423,19 @@ public class TestTransform {
         (float) (4 * Math.sin(a)), 4 * 0, (float) (4 * Math.cos(a)), 0, //
         10, 11, 12, 1}) {
       assertTrue(val == fb.get());
+    }
+  }
+
+  @Test
+  public void testHomogeneousMatrixIsTheForwardMap() {
+    // With a non-uniform scale under a rotation, the homogeneous matrix must carry a point where applyForward does.
+    final Transform trans = new Transform();
+    trans.setRotation(new Matrix3().fromAngleAxis(MathUtils.QUARTER_PI, Vector3.UNIT_Y));
+    trans.setScale(2, 3, 4);
+    trans.setTranslation(5, 10, 15);
+    final Matrix4 mat4 = trans.getHomogeneousMatrix(null);
+    for (final Vector3 p : new Vector3[] {new Vector3(1, 0, 0), new Vector3(0.3, -1.2, 2.5), new Vector3(-4, 9, 0.1)}) {
+      assertTrue(trans.applyForward(p, null).distance(mat4.applyPostPoint(p, null)) <= 1e-12);
     }
   }
 }

@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -566,4 +566,43 @@ public class TestQuaternion {
     assertTrue(quat1.hashCode() != quat3.hashCode());
   }
 
+
+  @Test
+  public void testSlerpStaysUnitLength() {
+    // Turns 51 degrees apart: slerp once blended these linearly and came back short. It now takes the arc.
+    final Quaternion end = new Quaternion().fromAngleAxis(51 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
+    assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
+  }
+
+  @Test
+  public void testSlerpLinearBlendStaysUnitLength() {
+    // Turns a tenth of a degree apart: 1 - dot is 3.8e-7, inside SLERP_LINEAR_GAP, so slerp blends linearly and
+    // must bring the result back to unit length itself.
+    final Quaternion end = new Quaternion().fromAngleAxis(0.1 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertTrue(1 - Quaternion.IDENTITY.dot(end) < Quaternion.SLERP_LINEAR_GAP);
+    assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
+    assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
+  }
+
+  @Test
+  public void testSlerpKeepsConstantSpeed() {
+    // A quarter of the way between turns 51 degrees apart is a turn of 12.75 degrees.
+    final Quaternion end = new Quaternion().fromAngleAxis(51 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    final Quaternion expected = new Quaternion().fromAngleAxis(12.75 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertEquals(expected, Quaternion.slerp(Quaternion.IDENTITY, end, 0.25, null));
+    assertEquals(expected, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.25));
+  }
+
+  @Test
+  public void testApplyDoesNotScale() {
+    // A quaternion that is not unit length turns a vector as its rotation matrix does, without sizing it.
+    final Quaternion quat = new Quaternion().fromAngleAxis(70 * MathUtils.DEG_TO_RAD, new Vector3(0, 1, 1)).multiply(3,
+        null);
+    final Vector3 vec = new Vector3(1, 2, 3);
+    assertTrue(quat.apply(vec, null).distance(quat.toRotationMatrix((Matrix3) null).applyPost(vec, null)) < 1e-12);
+    // the zero quaternion's matrix is the identity, so it turns nothing
+    final Quaternion zero = new Quaternion(0, 0, 0, 0);
+    assertEquals(vec, zero.apply(vec, null));
+  }
 }

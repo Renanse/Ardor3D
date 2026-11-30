@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -691,7 +691,7 @@ public class Vector4 implements Cloneable, Savable, Externalizable, ReadOnlyVect
   @Override
   public Vector4 normalize(final Vector4 store) {
     final double lengthSq = lengthSquared();
-    if (Math.abs(lengthSq) > MathUtils.EPSILON) {
+    if (lengthSq > 0.0) {
       return multiply(MathUtils.inverseSqrt(lengthSq), store);
     }
 
@@ -706,7 +706,7 @@ public class Vector4 implements Cloneable, Savable, Externalizable, ReadOnlyVect
    */
   public Vector4 normalizeLocal() {
     final double lengthSq = lengthSquared();
-    if (Math.abs(lengthSq) > MathUtils.EPSILON) {
+    if (lengthSq > 0.0) {
       return multiplyLocal(MathUtils.inverseSqrt(lengthSq));
     }
 

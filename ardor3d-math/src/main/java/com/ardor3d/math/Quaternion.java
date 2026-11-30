@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -35,6 +35,14 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
    * Used with equals method to determine if two Quaternions are close enough to be considered equal.
    */
   public static final double ALLOWED_DEVIANCE = 0.00000001;
+
+  /**
+   * How near a dot of one slerp blends linearly instead (renormalized): 1 - dot at or under this. At 1e-6 the angle's
+   * sine still keeps all but three of a double's digits, and the linear blend is at most about 1e-10 radians off the
+   * arc. Before this was 0.1, which blended linearly between turns up to about 51.7 degrees apart, up to 0.17 degrees
+   * off constant speed.
+   */
+  public static final double SLERP_LINEAR_GAP = 1e-6;
 
   @Serial
   private static final long serialVersionUID = 1L;
@@ -1038,8 +1046,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     if (store == null) {
       store = new Vector3();
     }
+    final double norm = magnitudeSquared();
     if (vec.equals(Vector3.ZERO)) {
       store.set(0, 0, 0);
+    } else if (norm == 0.0) {
+      // the zero quaternion's rotation matrix is the identity: it turns nothing
+      store.set(vec);
     } else {
       final double x = getW() * getW() * vec.getX() + 2 * getY() * getW() * vec.getZ()
           - 2 * getZ() * getW() * vec.getY() + getX() * getX() * vec.getX() + 2 * getY() * getX() * vec.getY()
@@ -1051,6 +1063,11 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
           + getZ() * getZ() * vec.getZ() - 2 * getW() * getY() * vec.getX() - getY() * getY() * vec.getZ()
           + 2 * getW() * getX() * vec.getY() - getX() * getX() * vec.getZ() + getW() * getW() * vec.getZ();
       store.set(x, y, z);
+      // q v q* scales by the squared magnitude; divide it out, as toRotationMatrix does, unless already unit
+      // (the tolerance invert() uses).
+      if (Math.abs(1.0 - norm) > MathUtils.EPSILON) {
+        store.multiplyLocal(1.0 / norm);
+      }
     }
     return store;
   }
@@ -1163,10 +1180,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     // Set the first and second scale for the interpolation
     double scale0 = 1 - changeAmnt;
     double scale1 = changeAmnt;
+    boolean linear = true;
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
-    if (1 - dotP > 0.1) {// Get the angle between the 2 quaternions,
+    if (1 - dotP > Quaternion.SLERP_LINEAR_GAP) {// Get the angle between the 2 quaternions,
+      linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(dotP);
       final double invSinTheta = 1f / Math.sin(theta);
@@ -1184,8 +1203,9 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     final double z = scale0 * startQuat.getZ() + scale1 * result.getZ();
     final double w = scale0 * startQuat.getW() + scale1 * result.getW();
 
-    // Return the interpolated quaternion
-    return result.set(x, y, z, w);
+    // Return the interpolated quaternion. A linear blend is not unit length, so it is renormalized.
+    result.set(x, y, z, w);
+    return linear ? result.normalizeLocal() : result;
   }
 
   /**
@@ -1228,10 +1248,12 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     // Set the first and second scale for the interpolation
     double scale0 = 1 - changeAmnt;
     double scale1 = changeAmnt;
+    boolean linear = true;
 
     // Check if the angle between the 2 quaternions was big enough to
     // warrant such calculations
-    if (1 - result > 0.1) {// Get the angle between the 2 quaternions,
+    if (1 - result > Quaternion.SLERP_LINEAR_GAP) {// Get the angle between the 2 quaternions,
+      linear = false;
       // and then store the sin() of that angle
       final double theta = Math.acos(result);
       final double invSinTheta = 1f / Math.sin(theta);
@@ -1250,8 +1272,8 @@ public class Quaternion implements Cloneable, Savable, Externalizable, ReadOnlyQ
     final double w = scale0 * startQuat.getW() + scale1 * workQuat.getW();
     set(x, y, z, w);
 
-    // Return the interpolated quaternion
-    return this;
+    // Return the interpolated quaternion. A linear blend is not unit length, so it is renormalized.
+    return linear ? normalizeLocal() : this;
   }
 
   /**
