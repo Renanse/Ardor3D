@@ -569,8 +569,18 @@ public class TestQuaternion {
 
   @Test
   public void testSlerpStaysUnitLength() {
-    // Turns 51 degrees apart: within the range where slerp blends linearly.
+    // Turns 51 degrees apart: slerp once blended these linearly and came back short. It now takes the arc.
     final Quaternion end = new Quaternion().fromAngleAxis(51 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
+    assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
+  }
+
+  @Test
+  public void testSlerpLinearBlendStaysUnitLength() {
+    // Turns a tenth of a degree apart: 1 - dot is 3.8e-7, inside SLERP_LINEAR_GAP, so slerp blends linearly and
+    // must bring the result back to unit length itself.
+    final Quaternion end = new Quaternion().fromAngleAxis(0.1 * MathUtils.DEG_TO_RAD, Vector3.UNIT_Y);
+    assertTrue(1 - Quaternion.IDENTITY.dot(end) < Quaternion.SLERP_LINEAR_GAP);
     assertEquals(1.0, Quaternion.slerp(Quaternion.IDENTITY, end, 0.5, null).magnitude(), 1e-15);
     assertEquals(1.0, new Quaternion().slerpLocal(Quaternion.IDENTITY, end, 0.5).magnitude(), 1e-15);
   }
