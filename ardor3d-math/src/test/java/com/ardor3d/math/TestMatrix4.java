@@ -971,14 +971,4 @@ public class TestMatrix4 {
     trans.setColumn(3, new Vector4(1, 2, 3, 1));
     assertEquals(trans.multiply(src, null), new Matrix4(src).applyTranslationPre(1, 2, 3));
   }
-
-  @Test
-  public void testInvertByShapeNotSize() {
-    final Matrix4 tiny = new Matrix4().set(new Matrix3().applyRotationX(0.3).multiplyLocal(1e-6));
-    assertEquals(Matrix4.IDENTITY, tiny.multiply(tiny.invert(null), null));
-    try {
-      new Matrix4().set(new Matrix3(1e10, 0, 0, 0, 1e10, 0, 1e10, 1e10, 1e-7)).invert(null);
-      fail("a nearly flat matrix should not invert");
-    } catch (final ArithmeticException e) {}
-  }
 }

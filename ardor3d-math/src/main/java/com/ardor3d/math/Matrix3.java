@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2026 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2024 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -1291,11 +1291,7 @@ public class Matrix3 implements Cloneable, Savable, Externalizable, ReadOnlyMatr
     }
 
     final double det = determinant();
-    // Refuse a FLAT matrix, at any size: the determinant against the product of the rows' lengths, the most it can be
-    // (Hadamard's bound). The ratio is 1 for square corners and 0 when a row lies in the others' plane.
-    final double bound = Math.sqrt(_m00 * _m00 + _m01 * _m01 + _m02 * _m02)
-        * Math.sqrt(_m10 * _m10 + _m11 * _m11 + _m12 * _m12) * Math.sqrt(_m20 * _m20 + _m21 * _m21 + _m22 * _m22);
-    if (!(Math.abs(det) > MathUtils.EPSILON * bound)) {
+    if (Math.abs(det) <= MathUtils.EPSILON) {
       throw new ArithmeticException("This matrix cannot be inverted.");
     }
 

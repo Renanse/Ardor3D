@@ -1613,13 +1613,7 @@ public class Matrix4 implements Cloneable, Savable, Externalizable, ReadOnlyMatr
     final double dB5 = _m22 * _m33 - _m23 * _m32;
     final double det = dA0 * dB5 - dA1 * dB4 + dA2 * dB3 + dA3 * dB2 - dA4 * dB1 + dA5 * dB0;
 
-    // Refuse a FLAT matrix, at any size, as Matrix3.invert does: the determinant against the product of the rows'
-    // lengths (Hadamard's bound).
-    final double bound = Math.sqrt(_m00 * _m00 + _m01 * _m01 + _m02 * _m02 + _m03 * _m03)
-        * Math.sqrt(_m10 * _m10 + _m11 * _m11 + _m12 * _m12 + _m13 * _m13)
-        * Math.sqrt(_m20 * _m20 + _m21 * _m21 + _m22 * _m22 + _m23 * _m23)
-        * Math.sqrt(_m30 * _m30 + _m31 * _m31 + _m32 * _m32 + _m33 * _m33);
-    if (!(Math.abs(det) > MathUtils.EPSILON * bound)) {
+    if (Math.abs(det) <= MathUtils.EPSILON) {
       throw new ArithmeticException("This matrix cannot be inverted");
     }
 
