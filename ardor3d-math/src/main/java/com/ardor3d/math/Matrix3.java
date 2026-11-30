@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -1291,7 +1291,15 @@ public class Matrix3 implements Cloneable, Savable, Externalizable, ReadOnlyMatr
     }
 
     final double det = determinant();
-    if (Math.abs(det) <= MathUtils.EPSILON) {
+    if (!Double.isFinite(det)) {
+      throw new ArithmeticException("This matrix cannot be inverted: its determinant is not a finite number.");
+    }
+    // Refuse a FLAT matrix, at any size: one whose determinant is rounding noise against the sum of the sizes of the
+    // six products it is added up from. Scaling a row or a column moves both alike (MathUtils.FLAT_DETERMINANT_FRACTION).
+    final double productSizes = Math.abs(_m00 * _m11 * _m22) + Math.abs(_m01 * _m12 * _m20)
+        + Math.abs(_m02 * _m10 * _m21) + Math.abs(_m02 * _m11 * _m20) + Math.abs(_m01 * _m10 * _m22)
+        + Math.abs(_m00 * _m12 * _m21);
+    if (!(Math.abs(det) > MathUtils.FLAT_DETERMINANT_FRACTION * productSizes)) {
       throw new ArithmeticException("This matrix cannot be inverted.");
     }
 
@@ -1304,8 +1312,15 @@ public class Matrix3 implements Cloneable, Savable, Externalizable, ReadOnlyMatr
     final double temp20 = _m10 * _m21 - _m11 * _m20;
     final double temp21 = _m01 * _m20 - _m00 * _m21;
     final double temp22 = _m00 * _m11 - _m01 * _m10;
-    result.set(temp00, temp01, temp02, temp10, temp11, temp12, temp20, temp21, temp22);
-    result.multiplyLocal(1.0 / det);
+    final double reciprocal = 1.0 / det;
+    if (Double.isFinite(reciprocal)) {
+      result.set(temp00, temp01, temp02, temp10, temp11, temp12, temp20, temp21, temp22);
+      result.multiplyLocal(reciprocal);
+    } else {
+      // A determinant under about 5.6e-309: its reciprocal overflows, so divide instead.
+      result.set(temp00 / det, temp01 / det, temp02 / det, temp10 / det, temp11 / det, temp12 / det, temp20 / det,
+          temp21 / det, temp22 / det);
+    }
     return result;
   }
 

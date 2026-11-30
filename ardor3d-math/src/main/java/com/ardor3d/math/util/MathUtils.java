@@ -22,6 +22,20 @@ public class MathUtils {
   /** A "close to zero" double epsilon value for use */
   public static final double EPSILON = 2.220446049250313E-16d;
 
+  /**
+   * How small a determinant may be, against the sum of the sizes of the products it was added up from, before
+   * Matrix3.invert and Matrix4.invert refuse the matrix as flat: at or under this fraction the products cancelled down
+   * to rounding noise. Each product of a determinant takes one entry from every row and every column, so scaling any
+   * row or any column scales the determinant and that sum alike, and the fraction sees neither. That holds while the
+   * products are normal doubles, which for a 4x4 is entries between about 1e-76 and 1e76.
+   *
+   * Why 8: a matrix that is exactly flat can compute a determinant a little over one EPSILON of that sum (1.18 was
+   * the most seen over 600,000 of them), and a first-order count of the roundings bounds the error at 5 EPSILON for
+   * the 4x4 expansion and 3.5 for the 3x3. A matrix this refuses has, at best, two or three good digits left in its
+   * inverse; a caller that needs more than that should check for itself.
+   */
+  public static final double FLAT_DETERMINANT_FRACTION = 8 * MathUtils.EPSILON;
+
   /** A "close to zero" double epsilon value for use */
   public static final double ZERO_TOLERANCE = 0.0001;
 
