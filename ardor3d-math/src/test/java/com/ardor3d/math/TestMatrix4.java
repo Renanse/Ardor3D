@@ -14,6 +14,10 @@ import static org.junit.Assert.*;
 
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 
 import org.junit.Test;
 
@@ -701,6 +705,133 @@ public class TestMatrix4 {
   public void testBadInvert() {
     final Matrix4 mat4A = new Matrix4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     mat4A.invertLocal();
+  }
+
+  @Test
+  public void testInvertSmallMatrix() {
+    final Matrix4 tiny = new Matrix4().set(new Matrix3().applyRotationX(0.3).multiplyLocal(1e-6));
+    assertEquals(Matrix4.IDENTITY, tiny.multiply(tiny.invert(null), null));
+  }
+
+  @Test
+  public void testInvertRefusesFlatAtAnySize() {
+    for (final double size : new double[] {1e-10, 1e-6, 0.1, 1, 1e6, 1e10}) {
+      try {
+        new Matrix4().set(new Matrix3(1, 2, 3, 4, 5, 6, 7, 8, 9).multiplyLocal(size)).invert(null);
+        fail("a flat matrix should not invert, at size " + size);
+      } catch (final ArithmeticException e) {}
+    }
+  }
+
+  @Test
+  public void testInvertSquashWithShear() {
+    final Matrix4 squashed = new Matrix4().set(new Matrix3(1e10, 0, 0, 0, 1e10, 0, 1e10, 1e10, 1e-7));
+    assertEquals(Matrix4.IDENTITY, squashed.multiply(squashed.invert(null), null));
+    final Matrix4 turned = squashed.transpose(null);
+    assertEquals(Matrix4.IDENTITY, turned.multiply(turned.invert(null), null));
+  }
+
+  @Test
+  public void testInvertFarTranslation() {
+    // A translation's distance is the size of a column (or of a row, written the other way round). Neither is flatness.
+    for (final double d : new double[] {2e5, 1e6, 6.4e6, 1e15}) {
+      final Matrix4 column = new Matrix4(1, 0, 0, d, 0, 1, 0, d, 0, 0, 1, d, 0, 0, 0, 1);
+      final Matrix4 columnBack = new Matrix4(1, 0, 0, -d, 0, 1, 0, -d, 0, 0, 1, -d, 0, 0, 0, 1);
+      assertTrue("at " + d, columnBack.strictEquals(column.invert(null)));
+      assertTrue("transposed, at " + d, columnBack.transpose(null).strictEquals(column.transpose(null).invert(null)));
+    }
+  }
+
+  @Test
+  public void testInvertProjectiveFarTranslation() {
+    // A matrix whose bottom row reads x, moved t along x: [1 0 0 t; 0 1 0 0; 0 0 1 0; 1 0 0 t + 1]. Unlike an affine
+    // matrix, its products do hold the translation: the determinant stays 1 while their sizes add up to 2t + 1, so
+    // the fraction falls as the matrix moves away. It still inverts, exactly, a million million units out.
+    for (final double t : new double[] {1e6, 1e9, 1e12}) {
+      final Matrix4 moved = new Matrix4(1, 0, 0, t, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, t + 1);
+      final Matrix4 expected = new Matrix4(t + 1, 0, 0, -t, 0, 1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 1);
+      assertTrue("at " + t, expected.strictEquals(moved.invert(null)));
+    }
+  }
+
+  @Test
+  public void testInvertRefusesFlatAboveBareEpsilon() {
+    // The second row is the first plus the fourth, every entry an exact integer, so the true determinant is zero. The
+    // computed one is 2.7e44: 1.08 times EPSILON times the sum of its products' sizes.
+    final Matrix4 flat = new Matrix4( //
+        25026473035085.0, 35337430678374.0, 739799383642800.0, 52227714993847.0, //
+        -868153568439485.0, -815411248849693.0, 1032974333870286.0, -158059923798054.0, //
+        422964065991908.0, 63254216929884.0, -540897513908235.0, -796233619541503.0, //
+        -893180041474570.0, -850748679528067.0, 293174950227486.0, -210287638791901.0);
+    for (int c = 0; c < 4; c++) {
+      assertTrue(flat.getValue(1, c) == flat.getValue(0, c) + flat.getValue(3, c));
+    }
+    try {
+      flat.invert(null);
+      fail("a matrix flat by construction should not invert");
+    } catch (final ArithmeticException e) {}
+  }
+
+  @Test
+  public void testInvertSweep() {
+    final Random random = new Random(20261129L);
+    // Flat by construction: one row is the exact sum of two others, whole numbers under 2^50, half of them transposed.
+    for (int trial = 0; trial < 20000; trial++) {
+      final List<double[]> rows = new ArrayList<>();
+      for (int r = 0; r < 3; r++) {
+        rows.add(new double[] {random.nextLong() >> 14, random.nextLong() >> 14, random.nextLong() >> 14,
+            random.nextLong() >> 14});
+      }
+      final double[] sum = new double[4];
+      for (int c = 0; c < 4; c++) {
+        sum[c] = rows.get(0)[c] + rows.get(1)[c];
+      }
+      rows.add(sum);
+      Collections.shuffle(rows, random);
+      final Matrix4 flat = new Matrix4();
+      for (int r = 0; r < 4; r++) {
+        for (int c = 0; c < 4; c++) {
+          flat.setValue(r, c, rows.get(r)[c]);
+        }
+      }
+      if (trial % 2 == 1) {
+        flat.transposeLocal();
+      }
+      try {
+        flat.invert(null);
+        fail("trial " + trial + ": a matrix flat by construction should not invert: " + flat);
+      } catch (final ArithmeticException e) {}
+    }
+    // Far placements with wild scales: none is refused, either way round.
+    for (int trial = 0; trial < 20000; trial++) {
+      final Matrix3 turn = new Matrix3().fromAngleAxis(random.nextDouble() * MathUtils.TWO_PI,
+          new Vector3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, 0.5));
+      final Matrix4 placed = new Matrix4().set(turn);
+      for (int c = 0; c < 3; c++) {
+        final double scale = Math.pow(10, 12 * random.nextDouble() - 6);
+        for (int r = 0; r < 3; r++) {
+          placed.setValue(r, c, placed.getValue(r, c) * scale);
+        }
+      }
+      placed.setM03((2 * random.nextDouble() - 1) * 1e12);
+      placed.setM13((2 * random.nextDouble() - 1) * 1e12);
+      placed.setM23((2 * random.nextDouble() - 1) * 1e12);
+      placed.invert(null);
+      placed.transpose(null).invert(null);
+    }
+  }
+
+  @Test
+  public void testInvertExtremes() {
+    assertEquals(1e-155, new Matrix4(1e155, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1).invert(null).getM00(), 1e-170);
+    final Matrix4 small = new Matrix4().set(new Matrix3(1e-104, 0, 0, 0, 1e-104, 0, 0, 0, 1e-104)).invert(null);
+    assertEquals(1e104, small.getM00(), 1e93);
+    assertEquals(0.0, small.getM01(), 0.0);
+    assertEquals(1.0, small.getM33(), 1e-15);
+    try {
+      new Matrix4().set(new Matrix3(1e155, 0, 0, 0, 1e155, 0, 0, 0, 1e155)).invert(null);
+      fail("an infinite determinant should not invert");
+    } catch (final ArithmeticException e) {}
   }
 
   @Test

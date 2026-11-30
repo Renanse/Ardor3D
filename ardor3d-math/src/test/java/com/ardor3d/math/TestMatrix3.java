@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2008-2024 Bird Dog Games, Inc.
+ * Copyright (c) 2008-2026 Bird Dog Games, Inc.
  *
  * This file is part of Ardor3D.
  *
@@ -607,6 +607,58 @@ public class TestMatrix3 {
   public void testBadInvert() {
     final Matrix3 mat3A = new Matrix3(0, 0, 0, 0, 0, 0, 0, 0, 0);
     mat3A.invertLocal();
+  }
+
+  @Test
+  public void testInvertSmallMatrix() {
+    // A matrix that shrinks by a millionth (determinant 1e-18) is small, not flat: it inverts.
+    final Matrix3 tiny = new Matrix3().applyRotationX(0.3).multiplyLocal(1e-6);
+    assertEquals(Matrix3.IDENTITY, tiny.multiply(tiny.invert(null), null));
+  }
+
+  @Test
+  public void testInvertRefusesFlatAtAnySize() {
+    // The third row is twice the second less the first. At 1e10 the determinant comes out as -1.8e16, pure rounding.
+    for (final double size : new double[] {1e-10, 1e-6, 0.1, 1, 1e6, 1e10}) {
+      try {
+        new Matrix3(1, 2, 3, 4, 5, 6, 7, 8, 9).multiplyLocal(size).invert(null);
+        fail("a flat matrix should not invert, at size " + size);
+      } catch (final ArithmeticException e) {}
+    }
+  }
+
+  @Test
+  public void testInvertSquashWithShear() {
+    // Squashed thin and sheared, but its determinant keeps every digit: it inverts, and so does its transpose.
+    final Matrix3 squashed = new Matrix3(1e10, 0, 0, 0, 1e10, 0, 1e10, 1e10, 1e-7);
+    final Matrix3 inverse = squashed.invert(null);
+    assertEquals(1e-10, inverse.getM00(), 1e-25);
+    assertEquals(-1e7, inverse.getM20(), 1e-8);
+    assertEquals(-1e7, inverse.getM21(), 1e-8);
+    assertEquals(1e7, inverse.getM22(), 1e-8);
+    final Matrix3 turned = squashed.transpose(null);
+    assertEquals(Matrix3.IDENTITY, turned.multiply(turned.invert(null), null));
+  }
+
+  @Test
+  public void testInvertExtremes() {
+    // One huge axis.
+    assertEquals(1e-155, new Matrix3(1e155, 0, 0, 0, 1, 0, 0, 0, 1).invert(null).getM00(), 1e-170);
+    // A determinant of 1e-312, whose reciprocal overflows: the inverse is still finite. A double that small holds
+    // about 37 bits, so the inverse is right to about 1.5e-12.
+    final Matrix3 small = new Matrix3(1e-104, 0, 0, 0, 1e-104, 0, 0, 0, 1e-104).invert(null);
+    assertEquals(1e104, small.getM00(), 1e93);
+    assertEquals(1e104, small.getM22(), 1e93);
+    assertEquals(0.0, small.getM01(), 0.0);
+    // A determinant that overflows, or is not a number, is refused.
+    try {
+      new Matrix3(1e155, 0, 0, 0, 1e155, 0, 0, 0, 1e155).invert(null);
+      fail("an infinite determinant should not invert");
+    } catch (final ArithmeticException e) {}
+    try {
+      new Matrix3(Double.NaN, 0, 0, 0, 1, 0, 0, 0, 1).invert(null);
+      fail("a NaN determinant should not invert");
+    } catch (final ArithmeticException e) {}
   }
 
   @Test
